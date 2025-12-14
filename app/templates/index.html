@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Учебный форум</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 1000px; margin: 0 auto; padding: 20px; background-color: #f8f9fa; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid #3498db; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .user-info { color: #666; }
+
+        /* Улучшенное разделение тем */
+        .topic {
+            background: white;
+            padding: 25px;
+            margin: 25px 0;
+            border-radius: 12px;
+            border-left: 5px solid #3498db;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+            position: relative;
+            border: 1px solid #e1e5e9;
+        }
+        .topic:hover {
+            box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+            transform: translateY(-2px);
+        }
+        .private-topic {
+            border-left-color: #e74c3c;
+            background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+        }
+
+        .post {
+            background: #f8f9fa;
+            padding: 15px;
+            margin: 12px 0;
+            border-radius: 8px;
+            border-left: 4px solid #2ecc71;
+            position: relative;
+        }
+        .private-post {
+            border-left-color: #e74c3c;
+            background: linear-gradient(135deg, #ffebee 0%, #ffcdd2 100%);
+        }
+        .error { color: red; }
+        .create-links { margin: 20px 0; }
+        .assignment {
+            background: #e8f4fd;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 10px;
+            border-left: 5px solid #2980b9;
+        }
+        .badge { background: #3498db; color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.8em; margin-left: 10px; }
+        .private-badge { background: #e74c3c; }
+        textarea { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 5px; font-family: Arial, sans-serif; resize: vertical; }
+        button { background: #3498db; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-size: 14px; }
+        button:hover { background: #2980b9; }
+        .post-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 0.85em; color: #666; }
+        .post-author { font-weight: bold; color: #2c3e50; }
+        .post-time { color: #7f8c8d; }
+        .private-indicator { display: inline-flex; align-items: center; background: #e74c3c; color: white; padding: 2px 8px; border-radius: 10px; font-size: 0.75em; margin-left: 8px; }
+        .private-icon { margin-right: 4px; }
+        .topic-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 0.9em; color: #666; }
+        .topic-author { font-weight: bold; color: #2c3e50; }
+        .checkbox-group { margin: 10px 0; padding: 10px; background: #f8f9fa; border-radius: 5px; }
+        .form-note { color: #666; font-size: 0.85em; margin-top: 5px; }
+        .login-form { max-width: 400px; margin: 50px auto; padding: 30px; background: white; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+
+        /* Новые стили для лучшего разделения */
+        .topic-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f1f3f4;
+        }
+        .topic-title-section { flex-grow: 1; }
+        .topic-stats {
+            background: #f1f5f9;
+            padding: 6px 12px;
+            border-radius: 16px;
+            font-size: 0.85em;
+            color: #64748b;
+            white-space: nowrap;
+        }
+        .posts-count { font-weight: 500; }
+
+        /* Индикатор новых тем */
+        .topic-new::after {
+            content: "NEW";
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #ef4444;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.7em;
+            font-weight: bold;
+        }
+
+        /* Стили для кнопок действий */
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .btn-edit, .btn-delete {
+            padding: 6px 12px;
+            font-size: 0.85em;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-edit {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-edit:hover {
+            background: #2980b9;
+        }
+
+        .btn-delete {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-delete:hover {
+            background: #c0392b;
+        }
+
+        /* Стили для модальных окон */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 10% auto;
+            padding: 25px;
+            border-radius: 10px;
+            width: 500px;
+            max-width: 90%;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        .close:hover {
+            color: black;
+        }
+
+        /* Стили форм в модальных окнах */
+        .modal-content h3 {
+            margin-top: 0;
+            color: #2c3e50;
+            border-bottom: 2px solid #f1f3f4;
+            padding-bottom: 10px;
+        }
+
+        .modal-content input[type="text"],
+        .modal-content textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+
+        .modal-content textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .modal-content button[type="submit"] {
+            background: #2ecc71;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+
+        .modal-content button[type="submit"]:hover {
+            background: #27ae60;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎓 Учебный форум</h1>
+        <div class="user-info">
+            {% if user %}
+                Привет, <strong>{{ user.username }}</strong>!
+                <form action="/logout" method="post" style="display: inline;">
+                    <button type="submit">🚪 Выйти</button>
+                </form>
+            {% else %}
+                <a href="/login">🔑 Войти</a> | <a href="/register">📝 Регистрация</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="assignment">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2>📋 {{ assignment.title if assignment else 'Задание лабораторной работы' }}</h2>
+            {% if user %}
+            <a href="/edit-assignment" style="font-size: 0.9em;">✏️ Редактировать</a>
+            {% endif %}
+        </div>
+
+        {% if assignment and assignment.description %}
+        <p><strong>Описание:</strong> {{ assignment.description }}</p>
+        {% endif %}
+
+        <p><strong>Студент:</strong> {{ assignment.student_name if assignment else 'Пономарев Дмитрий Андреевич' }}</p>
+
+        {% if assignment and assignment.subject %}
+        <p><strong>Предмет:</strong> {{ assignment.subject }}</p>
+        {% endif %}
+
+        {% if assignment and assignment.requirements %}
+        <p><strong>Требования:</strong></p>
+        <div style="background: white; padding: 15px; border-radius: 5px; margin: 10px 0;">
+            {{ assignment.requirements|replace('\n', '<br>')|safe }}
+        </div>
+        {% else %}
+        <p><strong>Требования:</strong></p>
+        <ul>
+            <li>Содержимое форума доступно всем пользователям, включая неавторизованных</li>
+            <li>Добавлять и редактировать сообщения могут только зарегистрированные пользователи</li>
+            <li>Реализовать возможность добавления сообщений, доступных только зарегистрированным пользователям</li>
+        </ul>
+        {% endif %}
+
+        {% if assignment and assignment.input_data %}
+        <p><strong>Входные данные:</strong></p>
+        <div style="background: #f8f9fa; padding: 10px; border-radius: 5px; margin: 5px 0;">
+            {{ assignment.input_data }}
+        </div>
+        {% endif %}
+
+        {% if assignment and assignment.result %}
+        <p><strong>Результат:</strong></p>
+        <div style="background: #e8f4fd; padding: 10px; border-radius: 5px; margin: 5px 0;">
+            {{ assignment.result }}
+        </div>
+        {% endif %}
+    </div>
+
+    {% if user %}
+    <div class="create-links">
+        <a href="/create-topic"><button>➕ Создать тему</button></a>
+    </div>
+    {% endif %}
+
+    <div class="content">
+        <h2>📚 Темы форума</h2>
+        {% if not topics %}
+            <p>Пока нет тем для обсуждения.</p>
+        {% endif %}
+
+        {% for topic in topics %}
+            <div class="topic {% if not topic.is_public %}private-topic{% endif %}">
+                <div class="topic-header">
+                    <div class="topic-title-section">
+                        <h3>
+                            {{ topic.title }}
+                            {% if not topic.is_public %}
+                                <span class="private-indicator">
+                                    <span class="private-icon">🔒</span>
+                                    Приватная
+                                </span>
+                            {% endif %}
+                        </h3>
+                        {% if topic.description %}
+                        <p style="color: #666; margin: 8px 0 0 0;">{{ topic.description }}</p>
+                        {% endif %}
+                    </div>
+                    <div class="topic-stats">
+                        <span class="posts-count">{{ topic.posts|length }} сообщ.</span>
+                    </div>
+                </div>
+
+                <div class="topic-meta">
+                    <span class="topic-author">👤 {{ topic.author.username }}</span>
+                    <span class="post-time" data-timestamp="{{ topic.created_at.isoformat() }}Z">
+                        {{ topic.created_at.strftime('%d.%m.%Y %H:%M') }}
+                    </span>
+                </div>
+
+                <div class="topic-actions">
+                    {% if user and (user.id == topic.author_id or user.is_admin) %}
+                    <div class="action-buttons">
+                        <button class="btn-edit edit-topic-btn"
+                                data-topic-id="{{ topic.id }}"
+                                data-topic-title="{{ topic.title }}"
+                                data-topic-description="{{ topic.description }}"
+                                data-topic-public="{{ 'true' if topic.is_public else 'false' }}">
+                            ✏️ Редактировать
+                        </button>
+                        <form action="/delete-topic/{{ topic.id }}" method="post" style="display: inline;"
+                              onsubmit="return confirm('Удалить тему и все сообщения?')">
+                            <button type="submit" class="btn-delete">🗑️ Удалить</button>
+                        </form>
+                    </div>
+                    {% endif %}
+                </div>
+
+                {% if user %}
+                <div style="margin: 20px 0;">
+                    <form action="/create-post" method="post">
+                        <input type="hidden" name="topic_id" value="{{ topic.id }}">
+                        <textarea name="content" placeholder="Ваше сообщение..." rows="3" required></textarea>
+
+                        {% if topic.is_public %}
+                        <div class="checkbox-group">
+                            <label>
+                                <input type="checkbox" name="is_public" value="on" checked>
+                                📢 Публичное сообщение (видно всем)
+                            </label>
+                            <div class="form-note">
+                                ⓘ Если галочка НЕ стоит - сообщение будет приватным (видно только авторизованным пользователям)
+                            </div>
+                        </div>
+                        {% else %}
+                            <input type="hidden" name="is_public" value="off">
+                            <div class="form-note">
+                                ⓘ Эта тема приватная, поэтому все сообщения в ней будут видны только авторизованным пользователям.
+                            </div>
+                        {% endif %}
+                        <button type="submit">📤 Отправить сообщение</button>
+                    </form>
+                </div>
+                {% endif %}
+
+                <div class="posts">
+                    {% for post in posts %}
+                        {% if post.topic_id == topic.id %}
+                            <div class="post {% if not post.is_public %}private-post{% endif %}">
+                                <div class="post-content">
+                                    {{ post.content }}
+                                </div>
+                                <div class="post-meta">
+                                    <span class="post-author">👤 {{ post.author.username }}</span>
+                                    <div>
+                                        <span class="post-time" data-timestamp="{{ post.created_at.isoformat() }}Z">
+                                            {{ post.created_at.strftime('%d.%m.%Y %H:%M') }}
+                                        </span>
+                                        {% if not post.is_public %}
+                                            <span class="private-indicator">
+                                                <span class="private-icon">🔒</span>
+                                                Приватное
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                <div class="post-actions">
+                                    {% if user and (user.id == post.author_id or user.is_admin) %}
+                                    <div class="action-buttons">
+                                        <button class="btn-edit edit-post-btn"
+                                                data-post-id="{{ post.id }}"
+                                                data-post-content="{{ post.content }}"
+                                                data-post-public="{{ 'true' if post.is_public else 'false' }}">
+                                             ✏️
+                                        </button>
+                                        <form action="/delete-post/{{ post.id }}" method="post" style="display: inline;"
+                                              onsubmit="return confirm('Удалить сообщение?')">
+                                            <button type="submit" class="btn-delete">🗑️</button>
+                                        </form>
+                                    </div>
+                                    {% endif %}
+                                </div>
+
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <div class="status" style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #ddd;">
+        <p><a href="/health">🔍 Проверка здоровья приложения</a></p>
+    </div>
+
+
+    <script>
+        // Функция для форматирования относительного времени
+        function formatRelativeTime(dateString) {
+            const date = new Date(dateString);
+            const now = new Date();
+            const diffMs = now - date;
+            const diffSecs = Math.floor(diffMs / 1000);
+            const diffMins = Math.floor(diffSecs / 60);
+            const diffHours = Math.floor(diffMins / 60);
+            const diffDays = Math.floor(diffHours / 24);
+
+            if (diffSecs < 60) {
+                return 'только что';
+            } else if (diffMins < 60) {
+                return `${diffMins} мин. назад`;
+            } else if (diffHours < 24) {
+                return `${diffHours} ч. назад`;
+            } else if (diffDays === 1) {
+                return 'вчера';
+            } else if (diffDays < 7) {
+                return `${diffDays} дн. назад`;
+            } else {
+                return date.toLocaleDateString('ru-RU', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric'
+                });
+            }
+        }
+
+        // Обновляем все временные метки на странице
+        function updateTimeDisplays() {
+            const timeDisplays = document.querySelectorAll('.post-time');
+
+            timeDisplays.forEach(element => {
+                const timestamp = element.getAttribute('data-timestamp');
+                if (timestamp) {
+                    const relativeTime = formatRelativeTime(timestamp);
+                    element.textContent = relativeTime;
+
+                    const fullTime = new Date(timestamp).toLocaleString('ru-RU', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                    element.setAttribute('title', fullTime);
+                }
+            });
+        }
+
+        // Функции для работы с модальными окнами
+        function openEditTopicModal(topicId, title, description, isPublic) {
+            document.getElementById('edit_topic_id').value = topicId;
+            document.getElementById('edit_topic_title').value = title;
+            document.getElementById('edit_topic_description').value = description;
+            document.getElementById('edit_topic_public').checked = isPublic === 'true';
+
+            document.getElementById('editTopicForm').action = `/edit-topic/${topicId}`;
+            document.getElementById('editTopicModal').style.display = 'block';
+        }
+
+        function openEditPostModal(postId, content, isPublic) {
+            document.getElementById('edit_post_id').value = postId;
+            document.getElementById('edit_post_content').value = content;
+            document.getElementById('edit_post_public').checked = isPublic === 'true';
+
+            document.getElementById('editPostForm').action = `/edit-post/${postId}`;
+            document.getElementById('editPostModal').style.display = 'block';
+        }
+
+        // Инициализация при загрузке страницы
+        document.addEventListener('DOMContentLoaded', function() {
+            updateTimeDisplays();
+            setInterval(updateTimeDisplays, 60000);
+
+            // Обработчики для кнопок редактирования тем
+            document.querySelectorAll('.edit-topic-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    const topicId = this.getAttribute('data-topic-id');
+                    const title = this.getAttribute('data-topic-title');
+                    const description = this.getAttribute('data-topic-description');
+                    const isPublic = this.getAttribute('data-topic-public');
+                    openEditTopicModal(topicId, title, description, isPublic);
+                });
+            });
+
+            // Обработчики для кнопок редактирования сообщений
+            document.querySelectorAll('.edit-post-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    const postId = this.getAttribute('data-post-id');
+                    const content = this.getAttribute('data-post-content');
+                    const isPublic = this.getAttribute('data-post-public');
+                    openEditPostModal(postId, content, isPublic);
+                });
+            });
+
+            // Закрытие модальных окон
+            const closeButtons = document.querySelectorAll('.modal .close');
+            const modals = document.querySelectorAll('.modal');
+
+            closeButtons.forEach(button => {
+                button.onclick = function() {
+                    this.closest('.modal').style.display = 'none';
+                }
+            });
+
+            // Закрытие при клике вне модального окна
+            window.onclick = function(event) {
+                modals.forEach(modal => {
+                    if (event.target === modal) {
+                        modal.style.display = 'none';
+                    }
+                });
+            }
+
+            // Закрытие при нажатии Escape
+            document.addEventListener('keydown', function(event) {
+                if (event.key === 'Escape') {
+                    modals.forEach(modal => {
+                        modal.style.display = 'none';
+                    });
+                }
+            });
+        });
+    </script>
+
+    <!-- Модальные окна для редактирования -->
+    <div id="editTopicModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h3>✏️ Редактировать тему</h3>
+            <form id="editTopicForm" method="post">
+                <input type="hidden" name="topic_id" id="edit_topic_id">
+                <div>
+                    <label><strong>Название темы:</strong></label>
+                    <input type="text" name="title" id="edit_topic_title" required>
+                </div>
+                <div>
+                    <label><strong>Описание:</strong></label>
+                    <textarea name="description" id="edit_topic_description" rows="3"></textarea>
+                </div>
+                <div class="checkbox-group">
+                    <label>
+                        <input type="checkbox" name="is_public" id="edit_topic_public">
+                        📢 Публичная тема (видна всем пользователям)
+                    </label>
+                </div>
+                <button type="submit">💾 Сохранить изменения</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="editPostModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h3>✏️ Редактировать сообщение</h3>
+            <form id="editPostForm" method="post">
+                <input type="hidden" name="post_id" id="edit_post_id">
+                <div>
+                    <label><strong>Сообщение:</strong></label>
+                    <textarea name="content" id="edit_post_content" rows="4" required></textarea>
+                </div>
+                <div class="checkbox-group">
+                    <label>
+                        <input type="checkbox" name="is_public" id="edit_post_public">
+                        📢 Публичное сообщение (видно всем)
+                    </label>
+                </div>
+                <button type="submit">💾 Сохранить изменения</button>
+            </form>
+        </div>
+    </div>
+
+</body>
+</html>

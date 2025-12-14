@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Регистрация</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 400px; margin: 50px auto; padding: 30px; background: #f8f9fa; }
+        .register-form { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        input[type="text"], input[type="email"], input[type="password"] { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; }
+        button { background: #3498db; color: white; border: none; padding: 12px; border-radius: 5px; cursor: pointer; width: 100%; font-size: 16px; }
+        button:hover { background: #2980b9; }
+        .error { color: #e74c3c; margin: 10px 0; padding: 10px; background: #ffebee; border-radius: 5px; border-left: 4px solid #e74c3c; }
+        .checkbox-group { margin: 15px 0; }
+    </style>
+</head>
+<body>
+    <div class="register-form">
+        <h1>📝 Регистрация</h1>
+        {% if error %}
+            <div class="error">{{ error }}</div>
+        {% endif %}
+        <form method="post">
+            <div>
+                <label>Имя пользователя:</label>
+                <input type="text" name="username" required>
+            </div>
+            <div>
+                <label>Email:</label>
+                <input type="email" name="email" required>
+            </div>
+            <div>
+                <label>Пароль:</label>
+                <input type="password" name="password" required>
+            </div>
+            <div class="checkbox-group">
+                <label>
+                    <input type="checkbox" name="remember_me">
+                    Запомнить меня
+                </label>
+            </div>
+            <button type="submit">Зарегистрироваться</button>
+        </form>
+        <p style="text-align: center; margin-top: 20px;"><a href="/">← На главную</a></p>
+    </div>
+</body>
+</html>

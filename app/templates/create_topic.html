@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Создать тему</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 30px; background: #f8f9fa; }
+        .create-form { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        input[type="text"], textarea { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; }
+        button { background: #3498db; color: white; border: none; padding: 12px 20px; border-radius: 5px; cursor: pointer; font-size: 16px; }
+        button:hover { background: #2980b9; }
+        .checkbox-group { margin: 15px 0; padding: 15px; background: #f8f9fa; border-radius: 5px; }
+        .form-note { color: #666; font-size: 0.85em; margin-top: 5px; }
+    </style>
+</head>
+<body>
+    <div class="create-form">
+        <h1>➕ Создать новую тему</h1>
+        <form method="post">
+            <div>
+                <label><strong>Название темы:</strong></label>
+                <input type="text" name="title" required>
+            </div>
+            <div>
+                <label><strong>Описание:</strong></label>
+                <textarea name="description" rows="4"></textarea>
+            </div>
+            <div class="checkbox-group">
+                <label>
+                    <input type="checkbox" name="is_public" value="on">
+                    📢 Публичная тема (видна всем пользователям)
+                </label>
+                <div class="form-note">
+                    ⓘ Если галочка НЕ стоит - тема будет приватной (видна только авторизованным пользователям)
+                </div>
+            </div>
+            <button type="submit">Создать тему</button>
+        </form>
+        <p style="text-align: center; margin-top: 20px;"><a href="/">← На главную</a></p>
+    </div>
+</body>
+</html>

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Отладка данных</title>
+</head>
+<body>
+    <h1>Отладочная информация</h1>
+    <h2>Темы:</h2>
+    <ul>
+        {% for topic in topics %}
+            <li>{{ topic.title }} - Публичная: {{ topic.is_public }} - ID автора: {{ topic.author_id }}</li>
+        {% endfor %}
+    </ul>
+
+    <h2>Сообщения:</h2>
+    <ul>
+        {% for post in posts %}
+            <li>{{ post.content[:50] }}... - Публичное: {{ post.is_public }} - ID темы: {{ post.topic_id }}</li>
+        {% endfor %}
+    </ul>
+
+    <p><a href="/">На главную</a></p>
+</body>
+</html>
