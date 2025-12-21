@@ -3,83 +3,586 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Редактирование задания</title>
+    <title>Управление XML заданиями - Учебный форум</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
     <style>
-        body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; background-color: #f8f9fa; }
-        .form-container { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
-        input[type="text"], textarea { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; }
-        textarea { min-height: 100px; resize: vertical; }
-        button { background: #3498db; color: white; border: none; padding: 12px 20px; border-radius: 5px; cursor: pointer; font-size: 16px; margin: 10px 5px; }
-        button:hover { background: #2980b9; }
-        .error { color: #e74c3c; margin: 10px 0; padding: 10px; background: #ffebee; border-radius: 5px; }
-        .success { color: #27ae60; margin: 10px 0; padding: 10px; background: #d5f4e6; border-radius: 5px; }
-        .form-group { margin-bottom: 20px; }
-        label { font-weight: bold; display: block; margin-bottom: 5px; }
-        .upload-section { border-top: 1px solid #ddd; padding-top: 20px; margin-top: 20px; }
+        .file-list-item {
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            background: #f8f9fa;
+            transition: all 0.3s ease;
+        }
+        .file-list-item:hover {
+            background: #e9ecef;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .file-size {
+            color: #6c757d;
+            font-size: 0.9em;
+        }
+        .action-buttons .btn {
+            margin-right: 5px;
+        }
+        .edit-form-section {
+            border-left: 4px solid #0d6efd;
+            padding-left: 15px;
+            margin-bottom: 20px;
+        }
+        .fixed-textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+        .form-label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #495057;
+        }
+        .form-control[readonly] {
+            background-color: #f8f9fa;
+            border-color: #ced4da;
+            cursor: not-allowed;
+        }
+        .display-status-badge {
+            font-size: 0.8em;
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+        .badge-user {
+            background-color: #198754;
+            color: white;
+        }
+        .badge-default {
+            background-color: #0dcaf0;
+            color: white;
+        }
+        .upload-hint {
+            border-left: 4px solid #20c997;
+            padding-left: 15px;
+            margin: 20px 0;
+        }
     </style>
 </head>
 <body>
-    <div class="form-container">
-        <h1>✏️ Редактирование задания лабораторной работы</h1>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+        <div class="container">
+            <a class="navbar-brand" href="/">Учебный форум</a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link" href="/">Главная</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="/edit-assignment">Управление XML</a></li>
+                    {% if user %}
+                    <li class="nav-item">
+                        <form method="post" action="/logout" style="display: inline;">
+                            <button type="submit" class="btn btn-link nav-link">Выйти ({{ user.username }})</button>
+                        </form>
+                    </li>
+                    {% else %}
+                    <li class="nav-item"><a class="nav-link" href="/login">Войти</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1 class="mb-4">Управление XML заданиями</h1>
+
+        {% if message %}
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endif %}
 
         {% if error %}
-        <div class="error">{{ error }}</div>
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            {{ error }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
         {% endif %}
 
-        {% if request.query_params.get('message') %}
-        <div class="success">{{ request.query_params.get('message') }}</div>
-        {% endif %}
+        <div class="row">
+            <!-- ЛЕВАЯ КОЛОНКА -->
+            <div class="col-md-6 mb-4">
+                <!-- Карточка загрузки нового XML файла -->
+                <div class="card shadow-sm" id="uploadForm">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="bi bi-cloud-upload"></i> Загрузить новый XML файл</h5>
+                    </div>
+                    <div class="card-body">
+                        <form action="/upload-xml" method="post" enctype="multipart/form-data">
+                            <div class="mb-3">
+                                <label for="xml_file" class="form-label">Выберите XML файл:</label>
+                                <input type="file" class="form-control" id="xml_file" name="xml_file"
+                                       accept=".xml" required>
+                                <div class="form-text">
+                                    Поддерживаются только файлы в формате XML. Максимальный размер: 10MB.
+                                </div>
+                            </div>
 
-        <form method="post" action="/update-assignment">
-            <div class="form-group">
-                <label>Название работы:</label>
-                <input type="text" name="title" value="{{ assignment.title if assignment else 'Разработать простейший форум' }}" required>
-            </div>
+                            <div class="mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="update_assignment"
+                                           name="update_assignment" checked>
+                                    <label class="form-check-label" for="update_assignment">
+                                        Сделать этот файл активным (будет отображаться на главной)
+                                    </label>
+                                </div>
+                            </div>
 
-            <div class="form-group">
-                <label>Описание:</label>
-                <textarea name="description" rows="3">{{ assignment.description if assignment else 'Лабораторная работа по виртуализации и облачным технологиям' }}</textarea>
-            </div>
-
-            <div class="form-group">
-                <label>ФИО студента:</label>
-                <input type="text" name="student_name" value="{{ assignment.student_name if assignment else 'Пономарев Дмитрий Андреевич' }}" required>
-            </div>
-
-            <div class="form-group">
-                <label>Предмет:</label>
-                <input type="text" name="subject" value="{{ assignment.subject if assignment else 'Виртуализация и облачные технологии' }}">
-            </div>
-
-            <div class="form-group">
-                <label>Требования:</label>
-                <textarea name="requirements" rows="6">{{ assignment.requirements if assignment else 'Содержимое форума доступно всем пользователям, включая неавторизованных.\nДобавлять и редактировать сообщения могут только зарегистрированные пользователи.\nРеализовать возможность добавления сообщений, доступных только зарегистрированным пользователям.' }}</textarea>
-            </div>
-
-            <div class="form-group">
-                <label>Входные данные:</label>
-                <textarea name="input_data" rows="3">{{ assignment.input_data if assignment else 'Требования к функционалу форума' }}</textarea>
-            </div>
-
-            <div class="form-group">
-                <label>Результат:</label>
-                <textarea name="result" rows="3">{{ assignment.result if assignment else 'Реализованный форум с системой авторизации' }}</textarea>
-            </div>
-
-            <button type="submit">💾 Сохранить изменения</button>
-            <a href="/"><button type="button">← На главную</button></a>
-        </form>
-
-        <div class="upload-section">
-            <h3>📤 Загрузить из XML</h3>
-            <form action="/upload-xml" method="post" enctype="multipart/form-data">
-                <div class="form-group">
-                    <label>XML файл:</label>
-                    <input type="file" name="xml_file" accept=".xml" required>
+                            <button type="submit" class="btn btn-primary" id="uploadBtn">
+                                <i class="bi bi-cloud-arrow-up"></i> Загрузить в Yandex Cloud
+                            </button>
+                        </form>
+                    </div>
                 </div>
-                <button type="submit">📄 Загрузить XML</button>
-            </form>
+
+                <!-- Информация о текущем отображении -->
+                <div class="card shadow-sm mt-4">
+                    <div class="card-header {% if display_status == 'user_xml' %}bg-success text-white{% else %}bg-info text-white{% endif %}">
+                        <h5 class="mb-0">
+                            <i class="bi bi-eye"></i> Что показывается на главной странице?
+                            <span class="display-status-badge {% if display_status == 'user_xml' %}badge-user{% else %}badge-default{% endif %} float-end">
+                                {% if display_status == 'user_xml' %}
+                                    Ваш XML
+                                {% else %}
+                                    Стартовый шаблон
+                                {% endif %}
+                            </span>
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        {% if display_status == 'user_xml' and active_xml %}
+                        <div class="alert alert-success">
+                            <i class="bi bi-person-check"></i> <strong>Активно ваше XML задание</strong>
+                            <p class="mb-0 mt-2">
+                                На главной странице отображается ваш XML файл: 
+                                <strong>"{{ active_xml.title or active_xml.original_name }}"</strong>
+                                <br>
+                                <small class="text-muted">Загружен: {{ active_xml.upload_date.strftime('%d.%m.%Y %H:%M') }}</small>
+                            </p>
+                        </div>
+                        <div class="alert alert-light border">
+                            <i class="bi bi-lightbulb"></i>
+                            <strong>Совет:</strong> Другие пользователи не видят ваши XML файлы. 
+                            Каждый пользователь работает только со своими файлами.
+                        </div>
+                        {% elif user and display_status == 'default' %}
+                        <div class="alert alert-warning">
+                            <i class="bi bi-info-circle"></i> <strong>Активен стартовый шаблон</strong>
+                            <p class="mb-0 mt-2">
+                                У вас нет активного XML файла. На главной показывается общий шаблон.
+                            </p>
+                            {% if xml_files %}
+                            <p class="mt-2 mb-0">
+                                У вас есть загруженные файлы, но ни один не помечен как активный. 
+                                <a href="#assignmentsList" class="alert-link">Выберите активный файл</a>.
+                            </p>
+                            {% else %}
+                            <p class="mt-2 mb-0">
+                                <a href="#uploadForm" class="alert-link">Загрузите свой первый XML файл</a>, 
+                                чтобы на главной отображалось ваше задание.
+                            </p>
+                            {% endif %}
+                        </div>
+                        {% else %}
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> <strong>Активен стартовый шаблон</strong>
+                            <p class="mb-0 mt-2">
+                                Вы не авторизованы. На главной показывается общий шаблон форума.
+                            </p>
+                            <p class="mt-2 mb-0">
+                                <a href="/login" class="alert-link">Войдите</a> в систему, чтобы загрузить свои XML файлы.
+                            </p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Форма редактирования стартового шаблона -->
+                <div class="card shadow-sm mt-4">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="mb-0"><i class="bi bi-pencil"></i> Редактировать стартовый шаблон</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-light border mb-3">
+                            <i class="bi bi-info-circle"></i> 
+                            <strong>Внимание:</strong> Эта форма редактирует <strong>общий стартовый шаблон</strong>, 
+                            который видят:
+                            <ul class="mb-0">
+                                <li>Неавторизованные пользователи</li>
+                                <li>Авторизованные пользователи без активных XML файлов</li>
+                            </ul>
+                        </div>
+                        
+                        <form action="/update-assignment" method="post" id="editTemplateForm">
+                            <div class="mb-3">
+                                <label for="title" class="form-label">Название задания:</label>
+                                <input type="text" class="form-control" id="title" name="title" 
+                                       value="{{ assignment.title if assignment else '' }}" required>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="description" class="form-label">Описание:</label>
+                                <textarea class="form-control fixed-textarea" id="description" name="description" rows="3">{{ assignment.description if assignment else '' }}</textarea>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="student_name" class="form-label">Студент:</label>
+                                <input type="text" class="form-control" id="student_name" name="student_name" 
+                                       value="Пономарев Дмитрий Андреевич" readonly>
+                                <div class="form-text">
+                                    Имя студента фиксировано для стартового шаблона
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="subject" class="form-label">Предмет:</label>
+                                <input type="text" class="form-control" id="subject" name="subject" 
+                                       value="{{ assignment.subject if assignment else '' }}" required>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="requirements" class="form-label">Требования:</label>
+                                <textarea class="form-control fixed-textarea" id="requirements" name="requirements" rows="3">{{ assignment.requirements if assignment else '' }}</textarea>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="input_data" class="form-label">Входные данные:</label>
+                                <textarea class="form-control fixed-textarea" id="input_data" name="input_data" rows="3">{{ assignment.input_data if assignment else '' }}</textarea>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="result" class="form-label">Результат:</label>
+                                <textarea class="form-control fixed-textarea" id="result" name="result" rows="3">{{ assignment.result if assignment else '' }}</textarea>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-warning">
+                                <i class="bi bi-save"></i> Сохранить изменения в шаблоне
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ПРАВАЯ КОЛОНКА -->
+            <div class="col-md-6">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0"><i class="bi bi-folder"></i> Ваши XML файлы</h5>
+                    </div>
+                    <div class="card-body">
+                        <h6 class="border-bottom pb-2">Загруженные задания:</h6>
+
+                        {% if xml_files %}
+                        <div id="assignmentsList">
+                            {% for file in xml_files %}
+                            <div class="file-list-item {% if file.is_active %}border-success border-2{% endif %}" id="file-{{ file.id }}">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <div class="d-flex align-items-center">
+                                            <h6 class="mb-1">{{ file.title or 'Без названия' }}</h6>
+                                            {% if file.is_active %}
+                                            <span class="badge bg-success ms-2">Активный</span>
+                                            {% endif %}
+                                        </div>
+                                        <p class="mb-1">
+                                            <i class="bi bi-file-earmark-text"></i>
+                                            <strong>Файл:</strong> {{ file.original_name }}
+                                        </p>
+                                        <span class="file-size">
+                                            <i class="bi bi-hdd"></i>
+                                            {{ file.file_size|filesizeformat }}
+                                            • Загружен: {{ file.upload_date.strftime('%d.%m.%Y %H:%M') }}
+                                        </span>
+                                    </div>
+                                    <div class="action-buttons">
+                                        <a href="/download-xml/{{ file.id }}"
+                                           class="btn btn-sm btn-primary"
+                                           title="Скачать файл">
+                                            <i class="bi bi-download"></i>
+                                        </a>
+                                        {% if not file.is_active %}
+                                        <form method="post" action="/set-active-xml/{{ file.id }}" style="display: inline;">
+                                            <button type="submit" class="btn btn-sm btn-success" title="Сделать активным">
+                                                <i class="bi bi-star"></i>
+                                            </button>
+                                        </form>
+                                        {% endif %}
+                                        <button class="btn btn-sm btn-warning edit-file-btn" 
+                                                data-file-id="{{ file.id }}"
+                                                title="Редактировать данные">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-danger delete-file-btn" 
+                                                data-file-id="{{ file.id }}"
+                                                title="Удалить файл">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {% if file.description %}
+                                <div class="mt-2">
+                                    <small class="text-muted">{{ file.description[:150] }}{% if file.description|length > 150 %}...{% endif %}</small>
+                                </div>
+                                {% endif %}
+                                
+                                <!-- Скрытая форма редактирования для этого файла -->
+                                <div class="edit-form-section mt-3" id="edit-form-{{ file.id }}" style="display: none;">
+                                    <h6><i class="bi bi-pencil-square"></i> Редактирование XML файла</h6>
+                                    <form class="edit-xml-form" data-file-id="{{ file.id }}">
+                                        <div class="row">
+                                            <div class="col-md-6 mb-2">
+                                                <label class="form-label small">Название:</label>
+                                                <input type="text" class="form-control form-control-sm" 
+                                                       name="title" value="{{ file.title or '' }}" required>
+                                            </div>
+                                            <div class="col-md-6 mb-2">
+                                                <label class="form-label small">Студент:</label>
+                                                <input type="text" class="form-control form-control-sm" 
+                                                       name="student" value="{{ file.student or '' }}" required>
+                                            </div>
+                                        </div>
+                                        <div class="mb-2">
+                                            <label class="form-label small">Описание:</label>
+                                            <textarea class="form-control form-control-sm fixed-textarea" 
+                                                      name="description" rows="2">{{ file.description or '' }}</textarea>
+                                        </div>
+                                        <div class="mb-2">
+                                            <label class="form-label small">Предмет:</label>
+                                            <input type="text" class="form-control form-control-sm" 
+                                                   name="subject" value="{{ file.subject or '' }}" required>
+                                        </div>
+                                        <div class="mb-2">
+                                            <label class="form-label small">Требования:</label>
+                                            <textarea class="form-control form-control-sm fixed-textarea" 
+                                                      name="requirements" rows="2">{{ file.requirements or '' }}</textarea>
+                                        </div>
+                                        <div class="mb-2">
+                                            <label class="form-label small">Входные данные:</label>
+                                            <textarea class="form-control form-control-sm fixed-textarea" 
+                                                      name="input_data" rows="2">{{ file.input_data or '' }}</textarea>
+                                        </div>
+                                        <div class="mb-2">
+                                            <label class="form-label small">Результат:</label>
+                                            <textarea class="form-control form-control-sm fixed-textarea" 
+                                                      name="result" rows="2">{{ file.result or '' }}</textarea>
+                                        </div>
+                                        <div class="d-flex justify-content-between mt-2">
+                                            <button type="submit" class="btn btn-sm btn-success">
+                                                <i class="bi bi-check"></i> Сохранить
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-secondary cancel-edit-btn" 
+                                                    data-file-id="{{ file.id }}">
+                                                <i class="bi bi-x"></i> Отмена
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="text-center py-4">
+                            <i class="bi bi-folder-x" style="font-size: 48px; color: #6c757d;"></i>
+                            <p class="text-muted mt-2">Нет загруженных XML файлов</p>
+                            <div class="upload-hint">
+                                <p class="mb-1"><strong>Как начать:</strong></p>
+                                <ol class="mb-0">
+                                    <li>Загрузите XML файл с вашим заданием</li>
+                                    <li>Он будет сохранён в Yandex Cloud</li>
+                                    <li>Сделайте его активным, чтобы он отображался на главной</li>
+                                    <li>Только вы сможете видеть и редактировать свои файлы</li>
+                                </ol>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Инструкция -->
+                <div class="card mt-4 shadow-sm">
+                    <div class="card-header bg-light">
+                        <h6 class="mb-0"><i class="bi bi-info-circle"></i> Как это работает</h6>
+                    </div>
+                    <div class="card-body">
+                        <ul class="mb-0">
+                            <li><strong>Только ваши файлы:</strong> Другие пользователи не видят ваши XML файлы</li>
+                            <li><strong>Активный файл:</strong> На главной странице отображается только один активный файл</li>
+                            <li><strong>Стартовый шаблон:</strong> Если нет активного файла - показывается общий шаблон</li>
+                            <li><strong>Yandex Cloud:</strong> Файлы сохраняются в облачном хранилище</li>
+                            <li><strong>Безопасность:</strong> Данные дублируются в локальную базу данных</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
+
+    <!-- JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Обработка формы загрузки
+        document.querySelector('form[action="/upload-xml"]')?.addEventListener('submit', function(e) {
+            const fileInput = document.getElementById('xml_file');
+            const uploadBtn = document.getElementById('uploadBtn');
+
+            if (fileInput.files.length === 0) {
+                e.preventDefault();
+                alert('Пожалуйста, выберите XML файл');
+                return;
+            }
+
+            uploadBtn.disabled = true;
+            uploadBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Загрузка...';
+        });
+
+        // Обработчики для редактирования файлов
+        document.addEventListener('DOMContentLoaded', function() {
+            // Показать/скрыть форму редактирования
+            document.querySelectorAll('.edit-file-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const fileId = this.getAttribute('data-file-id');
+                    const editForm = document.getElementById(`edit-form-${fileId}`);
+                    
+                    // Скрыть все другие открытые формы
+                    document.querySelectorAll('.edit-form-section').forEach(form => {
+                        form.style.display = 'none';
+                        const formFileId = form.id.replace('edit-form-', '');
+                        const editBtn = document.querySelector(`.edit-file-btn[data-file-id="${formFileId}"]`);
+                        if (editBtn) {
+                            editBtn.innerHTML = '<i class="bi bi-pencil"></i>';
+                            editBtn.title = 'Редактировать данные';
+                            editBtn.classList.remove('btn-secondary');
+                            editBtn.classList.add('btn-warning');
+                        }
+                    });
+                    
+                    // Показать/скрыть текущую форму
+                    if (editForm.style.display === 'none') {
+                        editForm.style.display = 'block';
+                        this.innerHTML = '<i class="bi bi-x"></i>';
+                        this.title = 'Скрыть редактирование';
+                        this.classList.remove('btn-warning');
+                        this.classList.add('btn-secondary');
+                    } else {
+                        editForm.style.display = 'none';
+                        this.innerHTML = '<i class="bi bi-pencil"></i>';
+                        this.title = 'Редактировать данные';
+                        this.classList.remove('btn-secondary');
+                        this.classList.add('btn-warning');
+                    }
+                });
+            });
+
+            // Отмена редактирования
+            document.querySelectorAll('.cancel-edit-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const fileId = this.getAttribute('data-file-id');
+                    const editForm = document.getElementById(`edit-form-${fileId}`);
+                    const editBtn = document.querySelector(`.edit-file-btn[data-file-id="${fileId}"]`);
+                    
+                    editForm.style.display = 'none';
+                    editBtn.innerHTML = '<i class="bi bi-pencil"></i>';
+                    editBtn.title = 'Редактировать данные';
+                    editBtn.classList.remove('btn-secondary');
+                    editBtn.classList.add('btn-warning');
+                });
+            });
+
+            // Сохранение изменений через AJAX
+            document.querySelectorAll('.edit-xml-form').forEach(form => {
+                form.addEventListener('submit', async function(e) {
+                    e.preventDefault();
+                    
+                    const fileId = this.getAttribute('data-file-id');
+                    const formData = new FormData(this);
+                    
+                    const submitBtn = this.querySelector('button[type="submit"]');
+                    const originalText = submitBtn.innerHTML;
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+                    
+                    try {
+                        const response = await fetch(`/edit-xml/${fileId}`, {
+                            method: 'POST',
+                            body: formData
+                        });
+                        
+                        if (response.ok) {
+                            window.location.reload();
+                        } else {
+                            alert('Ошибка при сохранении изменений');
+                        }
+                    } catch (error) {
+                        console.error('Ошибка:', error);
+                        alert('Ошибка при сохранении изменений');
+                    } finally {
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = originalText;
+                    }
+                });
+            });
+
+            // Удаление файлов
+            document.querySelectorAll('.delete-file-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const fileId = this.getAttribute('data-file-id');
+                    const fileName = document.querySelector(`#file-${fileId} h6`).textContent.trim();
+                    
+                    if (confirm(`Удалить файл "${fileName}"? Файл будет удалён из облачного хранилища и базы данных.`)) {
+                        fetch(`/delete-xml/${fileId}`, {
+                            method: 'POST'
+                        })
+                        .then(response => {
+                            if (response.ok) {
+                                window.location.reload();
+                            } else {
+                                alert('Ошибка при удалении файла');
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Ошибка:', error);
+                            alert('Ошибка при удалении файла');
+                        });
+                    }
+                });
+            });
+
+            // Валидация формы шаблона
+            document.getElementById('editTemplateForm')?.addEventListener('submit', function(e) {
+                const title = this.querySelector('#title').value.trim();
+                const subject = this.querySelector('#subject').value.trim();
+                
+                if (!title || !subject) {
+                    e.preventDefault();
+                    alert('Пожалуйста, заполните обязательные поля: Название задания и Предмет');
+                    return false;
+                }
+                
+                // Автозаполнение пустых полей
+                const inputData = this.querySelector('#input_data').value.trim();
+                const result = this.querySelector('#result').value.trim();
+                
+                if (!inputData) {
+                    this.querySelector('#input_data').value = 'Не указаны';
+                }
+                if (!result) {
+                    this.querySelector('#result').value = 'Не указан';
+                }
+            });
+        });
+
+        // Авто-обновление каждые 30 секунд
+        setInterval(() => {
+            if (document.visibilityState === 'visible') {
+                window.location.reload();
+            }
+        }, 30000);
+    </script>
 </body>
 </html>

@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Учебный форум</title>
     <style>
+        /* [Сохрани ВСЕ твои существующие стили полностью] */
         body { font-family: Arial, sans-serif; max-width: 1000px; margin: 0 auto; padding: 20px; background-color: #f8f9fa; }
         .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid #3498db; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
         .user-info { color: #666; }
 
-        /* Улучшенное разделение тем */
         .topic {
             background: white;
             padding: 25px;
@@ -67,7 +67,6 @@
         .form-note { color: #666; font-size: 0.85em; margin-top: 5px; }
         .login-form { max-width: 400px; margin: 50px auto; padding: 30px; background: white; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
 
-        /* Новые стили для лучшего разделения */
         .topic-header {
             display: flex;
             justify-content: space-between;
@@ -87,7 +86,6 @@
         }
         .posts-count { font-weight: 500; }
 
-        /* Индикатор новых тем */
         .topic-new::after {
             content: "NEW";
             position: absolute;
@@ -101,7 +99,6 @@
             font-weight: bold;
         }
 
-        /* Стили для кнопок действий */
         .action-buttons {
             display: flex;
             gap: 8px;
@@ -170,7 +167,6 @@
             color: black;
         }
 
-        /* Стили форм в модальных окнах */
         .modal-content h3 {
             margin-top: 0;
             color: #2c3e50;
@@ -208,6 +204,72 @@
             background: #27ae60;
         }
 
+        /* Новые стили для блока задания */
+        .assignment-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #3498db;
+        }
+
+        .assignment-type-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+
+        .assignment-type-user {
+            background-color: #198754;
+            color: white;
+        }
+
+        .assignment-type-default {
+            background-color: #0dcaf0;
+            color: white;
+        }
+
+        .assignment-message {
+            margin-top: 15px;
+            padding: 10px 15px;
+            border-radius: 8px;
+        }
+
+        .assignment-message-info {
+            background-color: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+        }
+
+        .assignment-message-warning {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+        }
+
+        .assignment-message-success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+
+        .assignment-requirements, .assignment-input, .assignment-result {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border-left: 4px solid #3498db;
+        }
+
+        .assignment-actions {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid #dee2e6;
+            display: flex;
+            gap: 10px;
+        }
     </style>
 </head>
 <body>
@@ -225,49 +287,72 @@
         </div>
     </div>
 
+    <!-- БЛОК ЗАДАНИЯ -->
     <div class="assignment">
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-            <h2>📋 {{ assignment.title if assignment else 'Задание лабораторной работы' }}</h2>
-            {% if user %}
-            <a href="/edit-assignment" style="font-size: 0.9em;">✏️ Редактировать</a>
-            {% endif %}
+        <div class="assignment-header">
+            <h2>📋 {{ assignment.title }}</h2>
+            <span class="assignment-type-badge {% if assignment.assignment_type == 'user_xml' %}assignment-type-user{% else %}assignment-type-default{% endif %}">
+                {% if assignment.assignment_type == 'user_xml' %}
+                    Ваш XML файл
+                {% else %}
+                    Стартовый шаблон
+                {% endif %}
+            </span>
         </div>
 
-        {% if assignment and assignment.description %}
         <p><strong>Описание:</strong> {{ assignment.description }}</p>
-        {% endif %}
-
-        <p><strong>Студент:</strong> {{ assignment.student_name if assignment else 'Пономарев Дмитрий Андреевич' }}</p>
-
-        {% if assignment and assignment.subject %}
+        
+        <p><strong>Студент:</strong> {{ assignment.student_name }}</p>
+        
         <p><strong>Предмет:</strong> {{ assignment.subject }}</p>
-        {% endif %}
 
-        {% if assignment and assignment.requirements %}
+        {% if assignment.requirements %}
         <p><strong>Требования:</strong></p>
-        <div style="background: white; padding: 15px; border-radius: 5px; margin: 10px 0;">
+        <div class="assignment-requirements">
             {{ assignment.requirements|replace('\n', '<br>')|safe }}
         </div>
-        {% else %}
-        <p><strong>Требования:</strong></p>
-        <ul>
-            <li>Содержимое форума доступно всем пользователям, включая неавторизованных</li>
-            <li>Добавлять и редактировать сообщения могут только зарегистрированные пользователи</li>
-            <li>Реализовать возможность добавления сообщений, доступных только зарегистрированным пользователям</li>
-        </ul>
         {% endif %}
 
-        {% if assignment and assignment.input_data %}
+        {% if assignment.input_data %}
         <p><strong>Входные данные:</strong></p>
-        <div style="background: #f8f9fa; padding: 10px; border-radius: 5px; margin: 5px 0;">
-            {{ assignment.input_data }}
+        <div class="assignment-input">
+            {{ assignment.input_data|replace('\n', '<br>')|safe }}
         </div>
         {% endif %}
 
-        {% if assignment and assignment.result %}
+        {% if assignment.result %}
         <p><strong>Результат:</strong></p>
-        <div style="background: #e8f4fd; padding: 10px; border-radius: 5px; margin: 5px 0;">
-            {{ assignment.result }}
+        <div class="assignment-result">
+            {{ assignment.result|replace('\n', '<br>')|safe }}
+        </div>
+        {% endif %}
+
+        {% if assignment.message %}
+        <div class="assignment-message {% if assignment.assignment_type == 'user_xml' %}assignment-message-success{% elif user and assignment.assignment_type == 'default' %}assignment-message-warning{% else %}assignment-message-info{% endif %}">
+            <strong>{% if assignment.assignment_type == 'user_xml' %}ℹ️{% else %}💡{% endif %}</strong> 
+            {{ assignment.message|safe }}
+        </div>
+        {% endif %}
+
+        {% if user %}
+        <div class="assignment-actions">
+            <a href="/edit-assignment">
+                <button>
+                    {% if assignment.assignment_type == 'user_xml' %}
+                        ✏️ Управление XML файлами
+                    {% else %}
+                        ✏️ Загрузить XML задание
+                    {% endif %}
+                </button>
+            </a>
+            
+            {% if assignment.assignment_type == 'user_xml' and assignment.xml_id %}
+            <a href="/download-xml/{{ assignment.xml_id }}">
+                <button style="background-color: #6c757d;">
+                    📥 Скачать XML
+                </button>
+            </a>
+            {% endif %}
         </div>
         {% endif %}
     </div>
@@ -278,6 +363,7 @@
     </div>
     {% endif %}
 
+    <!-- Остальная часть остаётся БЕЗ ИЗМЕНЕНИЙ -->
     <div class="content">
         <h2>📚 Темы форума</h2>
         {% if not topics %}
@@ -286,6 +372,7 @@
 
         {% for topic in topics %}
             <div class="topic {% if not topic.is_public %}private-topic{% endif %}">
+                <!-- [Сохрани ВСЕ существующие блоки тем и сообщений без изменений] -->
                 <div class="topic-header">
                     <div class="topic-title-section">
                         <h3>
@@ -409,7 +496,7 @@
         <p><a href="/health">🔍 Проверка здоровья приложения</a></p>
     </div>
 
-
+    <!-- [Сохрани ВСЕ существующие скрипты и модальные окна без изменений] -->
     <script>
         // Функция для форматирования относительного времени
         function formatRelativeTime(dateString) {
