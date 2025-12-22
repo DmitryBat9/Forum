@@ -2,41 +2,93 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <title>Создать тему</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Создать тему - Учебный форум</title>
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
     <style>
-        body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 30px; background: #f8f9fa; }
-        .create-form { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
-        input[type="text"], textarea { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; }
-        button { background: #3498db; color: white; border: none; padding: 12px 20px; border-radius: 5px; cursor: pointer; font-size: 16px; }
-        button:hover { background: #2980b9; }
-        .checkbox-group { margin: 15px 0; padding: 15px; background: #f8f9fa; border-radius: 5px; }
-        .form-note { color: #666; font-size: 0.85em; margin-top: 5px; }
+        body {
+            background: #f8f9fa;
+        }
+        .create-form-card {
+            max-width: 600px;
+            margin: 50px auto;
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .fixed-textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+        .form-check-label {
+            cursor: pointer;
+        }
+        .nav-brand {
+            font-weight: 600;
+            color: #0d6efd;
+        }
     </style>
 </head>
 <body>
-    <div class="create-form">
-        <h1>➕ Создать новую тему</h1>
-        <form method="post">
-            <div>
-                <label><strong>Название темы:</strong></label>
-                <input type="text" name="title" required>
+    <!-- Навигация -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+        <div class="container">
+            <a class="navbar-brand nav-brand" href="/">
+                <i class="bi bi-journal-text"></i> Учебный форум
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/">← На главную</a>
             </div>
-            <div>
-                <label><strong>Описание:</strong></label>
-                <textarea name="description" rows="4"></textarea>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="create-form-card card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="bi bi-plus-circle"></i> Создать новую тему</h4>
             </div>
-            <div class="checkbox-group">
-                <label>
-                    <input type="checkbox" name="is_public" value="on">
-                    📢 Публичная тема (видна всем пользователям)
-                </label>
-                <div class="form-note">
-                    ⓘ Если галочка НЕ стоит - тема будет приватной (видна только авторизованным пользователям)
-                </div>
+            <div class="card-body p-4">
+                <form method="post">
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Название темы:</strong></label>
+                        <input type="text" name="title" class="form-control" placeholder="Введите название темы" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Описание:</strong></label>
+                        <textarea name="description" class="form-control fixed-textarea" 
+                                  placeholder="Опишите тему (необязательно)" rows="4"></textarea>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="is_public" id="is_public" value="on">
+                            <label class="form-check-label" for="is_public">
+                                <i class="bi bi-globe"></i> <strong>Публичная тема</strong> (видна всем пользователям)
+                            </label>
+                        </div>
+                        <div class="form-text mt-2">
+                            <i class="bi bi-info-circle"></i> Если галочка НЕ стоит - тема будет приватной 
+                            (видна только авторизованным пользователям)
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="/" class="btn btn-outline-secondary me-md-2">
+                            <i class="bi bi-x-circle"></i> Отмена
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle"></i> Создать тему
+                        </button>
+                    </div>
+                </form>
             </div>
-            <button type="submit">Создать тему</button>
-        </form>
-        <p style="text-align: center; margin-top: 20px;"><a href="/">← На главную</a></p>
+        </div>
     </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
